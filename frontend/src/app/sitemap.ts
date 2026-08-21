@@ -3,54 +3,67 @@ import { MetadataRoute } from 'next'
 export default function sitemap(): MetadataRoute.Sitemap {
     const baseUrl = 'https://avto-polis.com.ua'
 
+    // Єдиний екземпляр дати — генерується при кожному білді
+    const now = new Date()
+
     return [
+        // ── Головна сторінка ──────────────────────────────────────────────────
         {
             url: baseUrl,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'weekly',
-            priority: 1,
+            priority: 1.0,
         },
+        // ── Страхові продукти (найважливіші сторінки) ─────────────────────────
         {
             url: `${baseUrl}/oszpv`,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'monthly',
             priority: 0.95,
         },
         {
             url: `${baseUrl}/green-card`,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'monthly',
             priority: 0.95,
         },
         {
             url: `${baseUrl}/kasko`,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'monthly',
             priority: 0.9,
         },
         {
             url: `${baseUrl}/travel`,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'monthly',
             priority: 0.85,
         },
+        // ── Інформаційні сторінки ─────────────────────────────────────────────
         {
             url: `${baseUrl}/services`,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'monthly',
             priority: 0.8,
         },
         {
             url: `${baseUrl}/news`,
-            lastModified: new Date(),
+            lastModified: now,
             changeFrequency: 'weekly',
-            priority: 0.7,
+            priority: 0.75,
         },
         {
             url: `${baseUrl}/contacts`,
-            lastModified: new Date(),
-            changeFrequency: 'yearly',
-            priority: 0.5,
+            lastModified: now,
+            changeFrequency: 'monthly',
+            priority: 0.6,
         },
+        // ── НЕ включено (не індексується) ─────────────────────────────────────
+        // /login     → сторінка авторизації
+        // /register  → сторінка реєстрації
+        // /cabinet   → особистий кабінет користувача
+        // /admin/*   → адмін-панель
+        // /dashboard → адмін-дашборд
     ]
 }
+
