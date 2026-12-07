@@ -2,15 +2,22 @@ import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@n
 import { NewsService } from './news.service';
 import { CreateNewsDto, UpdateNewsDto } from './dto/news.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { AdminGuard } from '../auth/admin.guard';
 
 @Controller('news')
 export class NewsController {
     constructor(private readonly newsService: NewsService) { }
 
     @Post()
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, AdminGuard)
     create(@Body() createNewsDto: CreateNewsDto) {
         return this.newsService.create(createNewsDto);
+    }
+
+    @Get('admin')
+    @UseGuards(JwtAuthGuard, AdminGuard)
+    findAllForAdmin() {
+        return this.newsService.findAllForAdmin();
     }
 
     @Get()
@@ -19,6 +26,7 @@ export class NewsController {
     }
 
     @Get('seed')
+    @UseGuards(JwtAuthGuard, AdminGuard)
     seed() {
         return this.newsService.seed();
     }
@@ -34,13 +42,13 @@ export class NewsController {
     }
 
     @Patch(':id')
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, AdminGuard)
     update(@Param('id') id: string, @Body() updateNewsDto: UpdateNewsDto) {
         return this.newsService.update(id, updateNewsDto);
     }
 
     @Delete(':id')
-    @UseGuards(JwtAuthGuard)
+    @UseGuards(JwtAuthGuard, AdminGuard)
     remove(@Param('id') id: string) {
         return this.newsService.remove(id);
     }

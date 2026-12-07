@@ -9,29 +9,41 @@ interface NewsItem {
   id: string;
   title: string;
   slug: string;
-  excerpt: string;
+  excerpt: string | null;
   content: string;
   image: string | null;
   createdAt: string;
 }
 
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+
 export default function NewsPage() {
   const [news, setNews] = useState<NewsItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
+    let active = true;
     const fetchNews = async () => {
       try {
-        const res = await fetch('http://localhost:3001/news');
-        const data = await res.json();
-        setNews(data);
+        const response = await fetch(`${API_BASE_URL}/news`);
+        if (!response.ok) {
+          throw new Error(`Не вдалося завантажити новини (HTTP ${response.status}).`);
+        }
+        const data = (await response.json()) as NewsItem[];
+        if (active) setNews(data);
       } catch (error) {
-        console.error('Error fetching news:', error);
+        if (active) {
+          setLoadError(error instanceof Error ? error.message : 'Не вдалося завантажити новини.');
+        }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
-    fetchNews();
+    void fetchNews();
+    return () => {
+      active = false;
+    };
   }, []);
 
   if (isLoading) {
@@ -64,7 +76,11 @@ export default function NewsPage() {
 
       {/* News Grid */}
       <section className="max-w-7xl mx-auto px-4 -mt-10 relative z-20">
-        {news.length === 0 ? (
+        {loadError ? (
+          <div role="alert" className="rounded-3xl bg-white p-12 text-center text-red-700 shadow-xl">
+            {loadError}
+          </div>
+        ) : news.length === 0 ? (
           <div className="bg-white rounded-[40px] p-20 text-center shadow-xl border border-slate-100">
             <Newspaper className="w-16 h-16 text-slate-200 mx-auto mb-6" />
             <h3 className="text-2xl font-black text-slate-900 uppercase">Новин поки немає</h3>
@@ -82,6 +98,7 @@ export default function NewsPage() {
                     src={item.image || '/news_placeholder.jpg'} 
                     alt={item.title}
                     fill
+                    unoptimized
                     className="object-cover group-hover:scale-110 transition-transform duration-700"
                   />
                   <div className="absolute top-6 left-6">
@@ -101,9 +118,11 @@ export default function NewsPage() {
                     {item.title}
                   </h2>
                   
-                  <p className="text-slate-500 text-sm leading-relaxed mb-8 line-clamp-3 font-medium italic">
-                    {item.excerpt}
-                  </p>
+                  {item.excerpt && (
+                    <p className="text-slate-500 text-sm leading-relaxed mb-8 line-clamp-3 font-medium italic">
+                      {item.excerpt}
+                    </p>
+                  )}
                   
                   <Link 
                     href={`/news/${item.slug}`}

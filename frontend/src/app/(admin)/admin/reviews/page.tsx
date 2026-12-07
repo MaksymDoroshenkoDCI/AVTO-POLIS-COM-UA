@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { Star, Trash2, Edit, CheckCircle, XCircle, Plus, Loader2 } from 'lucide-react';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { ApiRequestError, apiRequest, getAdminAccessToken } from '@/lib/admin-api';
 
 interface Review {
   id: string;
@@ -15,10 +17,13 @@ interface Review {
 }
 
 export default function AdminReviewsPage() {
+  const router = useRouter();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [editingReview, setEditingReview] = useState<Review | null>(null);
   const [formData, setFormData] = useState({
     author: '',
@@ -28,29 +33,50 @@ export default function AdminReviewsPage() {
     published: true,
   });
 
-  const fetchReviews = async () => {
+  const fetchReviews = useCallback(async () => {
+    const token = getAdminAccessToken();
+    if (!token) {
+      router.replace('/login');
+      setIsLoading(false);
+      return;
+    }
+
     try {
-      const res = await fetch('http://localhost:3001/reviews');
-      const data = await res.json();
-      setReviews(data);
-    } catch (error) {
-      console.error('Error fetching reviews:', error);
+      setReviews(await apiRequest<Review[]>('/reviews/admin', {}, token));
+      setError('');
+    } catch (requestError) {
+      if (requestError instanceof ApiRequestError && requestError.status === 401) {
+        window.sessionStorage.removeItem('access_token');
+        router.replace('/login');
+      } else {
+        setError(requestError instanceof Error ? requestError.message : 'Не вдалося завантажити відгуки.');
+      }
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
-    fetchReviews();
-  }, []);
+    void fetchReviews();
+  }, [fetchReviews]);
 
   const handleSeed = async () => {
     setIsLoading(true);
+    setError('');
+    setNotice('');
+    const token = getAdminAccessToken();
+    if (!token) {
+      router.replace('/login');
+      setIsLoading(false);
+      return;
+    }
+
     try {
-      await fetch('http://localhost:3001/reviews/seed');
+      await apiRequest('/reviews/seed', {}, token);
       await fetchReviews();
-    } catch (error) {
-      console.error('Error seeding reviews:', error);
+      setNotice('Початкові відгуки завантажено.');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Не вдалося завантажити відгуки.');
       setIsLoading(false);
     }
   };
@@ -58,26 +84,32 @@ export default function AdminReviewsPage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
+    setError('');
+    setNotice('');
+    const token = getAdminAccessToken();
+    if (!token) {
+      setError('Сесія завершилася. Увійдіть до адмін-панелі ще раз.');
+      router.replace('/login');
+      setIsSaving(false);
+      return;
+    }
+
     try {
-      const method = editingReview ? 'PATCH' : 'POST';
-      const url = editingReview 
-        ? `http://localhost:3001/reviews/${editingReview.id}`
-        : 'http://localhost:3001/reviews';
-
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      if (res.ok) {
-        setShowModal(false);
-        setEditingReview(null);
-        setFormData({ author: '', text: '', rating: 5, avatarUrl: '', published: true });
-        await fetchReviews();
-      }
-    } catch (error) {
-      console.error('Error saving review:', error);
+      const saved = await apiRequest<Review>(
+        editingReview ? `/reviews/${editingReview.id}` : '/reviews',
+        {
+          method: editingReview ? 'PATCH' : 'POST',
+          body: JSON.stringify({ ...formData, avatarUrl: formData.avatarUrl || null }),
+        },
+        token,
+      );
+      setReviews((current) => [saved, ...current.filter((review) => review.id !== saved.id)]);
+      setShowModal(false);
+      setEditingReview(null);
+      setFormData({ author: '', text: '', rating: 5, avatarUrl: '', published: true });
+      setNotice(editingReview ? 'Відгук оновлено.' : 'Відгук додано.');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Не вдалося зберегти відгук.');
     } finally {
       setIsSaving(false);
     }
@@ -85,24 +117,44 @@ export default function AdminReviewsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Ви впевнені, що хочете видалити цей відгук?')) return;
+    const token = getAdminAccessToken();
+    if (!token) {
+      setError('Сесія завершилася. Увійдіть до адмін-панелі ще раз.');
+      router.replace('/login');
+      return;
+    }
+
+    setError('');
+    setNotice('');
     try {
-      await fetch(`http://localhost:3001/reviews/${id}`, { method: 'DELETE' });
-      setReviews(reviews.filter(r => r.id !== id));
-    } catch (error) {
-      console.error('Error deleting review:', error);
+      await apiRequest(`/reviews/${id}`, { method: 'DELETE' }, token);
+      setReviews((current) => current.filter((review) => review.id !== id));
+      setNotice('Відгук видалено.');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Не вдалося видалити відгук.');
     }
   };
 
   const togglePublished = async (review: Review) => {
+    const token = getAdminAccessToken();
+    if (!token) {
+      setError('Сесія завершилася. Увійдіть до адмін-панелі ще раз.');
+      router.replace('/login');
+      return;
+    }
+
+    setError('');
+    setNotice('');
     try {
-      await fetch(`http://localhost:3001/reviews/${review.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ published: !review.published }),
-      });
-      setReviews(reviews.map(r => r.id === review.id ? { ...r, published: !r.published } : r));
-    } catch (error) {
-      console.error('Error toggling publish status:', error);
+      const updated = await apiRequest<Review>(
+        `/reviews/${review.id}`,
+        { method: 'PATCH', body: JSON.stringify({ published: !review.published }) },
+        token,
+      );
+      setReviews((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setNotice(updated.published ? 'Відгук опубліковано.' : 'Відгук приховано.');
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : 'Не вдалося змінити статус відгуку.');
     }
   };
 
@@ -155,6 +207,8 @@ export default function AdminReviewsPage() {
           </button>
         </div>
       </div>
+      {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {notice && <p role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{notice}</p>}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {reviews.map((review) => (
@@ -187,7 +241,7 @@ export default function AdminReviewsPage() {
             </div>
 
             <p className="text-slate-600 text-sm leading-relaxed italic line-clamp-4 mb-8">
-              "{review.text}"
+              {review.text}
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-50">

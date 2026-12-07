@@ -1,11 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateReviewDto, UpdateReviewDto } from './dto/review.dto';
 
 @Injectable()
 export class ReviewsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: any) {
+  async create(data: CreateReviewDto) {
     return this.prisma.review.create({ data });
   }
 
@@ -22,7 +23,7 @@ export class ReviewsService {
     });
   }
 
-  async update(id: string, data: any) {
+  async update(id: string, data: UpdateReviewDto) {
     return this.prisma.review.update({
       where: { id },
       data,

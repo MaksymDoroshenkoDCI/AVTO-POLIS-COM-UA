@@ -5,26 +5,53 @@ import Link from 'next/link';
 import { Mail, Lock, LogIn, ArrowRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(/\/$/, '');
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleLogin = async (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    
-    // Імітація запиту до бекенду
-    setTimeout(() => {
-      console.log('Logging in with', email, password);
-      // Тимчасово: якщо це пошта адміна, кидаємо в адмінку, інакше в кабінет
-      if (email === 'mdoroshenko1@gmail.com') {
-        router.push('/admin');
-      } else {
-        router.push('/cabinet');
+
+    setError('');
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (response.status === 401) {
+        throw new Error('Невірна електронна адреса або пароль.');
       }
-    }, 600);
+      if (!response.ok) {
+        throw new Error(`Не вдалося увійти (HTTP ${response.status}).`);
+      }
+
+      const result = (await response.json()) as {
+        access_token?: string;
+        user?: { role?: string };
+      };
+      if (!result.access_token || !result.user) {
+        throw new Error('Сервер повернув некоректну відповідь.');
+      }
+
+      sessionStorage.setItem('access_token', result.access_token);
+      router.push(
+        result.user.role === 'ADMIN' || result.user.role === 'SUB_ADMIN'
+          ? '/admin'
+          : '/cabinet',
+      );
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Не вдалося увійти.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -39,6 +66,11 @@ export default function LoginPage() {
           </p>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleLogin}>
+          {error && (
+            <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+              {error}
+            </p>
+          )}
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Email адреса</label>
@@ -83,7 +115,7 @@ export default function LoginPage() {
                 className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
               />
               <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
-                Запам'ятати мене
+                Запам&apos;ятати мене
               </label>
             </div>
 

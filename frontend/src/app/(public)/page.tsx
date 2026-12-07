@@ -1,7 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Shield, Car, Globe, Umbrella, Plane, CheckCircle, ArrowRight, Star, Quote, Phone, Mail, ChevronRight, Calculator, Lock, Gift, Search } from 'lucide-react';
+import { Shield, Car, Globe, Plane, ArrowRight, Phone, Mail, ChevronRight, Calculator, Lock, Gift, Search } from 'lucide-react';
+import ReviewsList from '@/components/ReviewsList';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -107,27 +108,6 @@ export default function Home() {
       title: 'Бонусна програма',
       description: 'Діліться посиланням із друзями та отримуйте 10% від вартості страховки на бонусний рахунок.',
       color: 'text-orange-500',
-    },
-  ];
-
-  const reviews = [
-    {
-      name: 'Ірина Мостова',
-      text: 'Оформлення автоцивілки зайняло всього кілька хвилин — все онлайн, без черг і паперів. Дуже зручно! Плюс приємно здивувала ціна. Рекомендую всім, хто цінує свій час!',
-      rating: 5,
-      avatar: '/avatar_reviews_iryna.png',
-    },
-    {
-      name: 'Олександр Кучеренко',
-      text: "Їхали з родиною до Польщі — зелена карта була потрібна терміново. Оформили за 5 хвилин, одразу отримали PDF на пошту. Все чітко, без зайвих дзвінків. Надійний сервіс!",
-      rating: 5,
-      avatar: '/avatar_reviews_oleksandr.png',
-    },
-    {
-      name: 'Світлана Кравченко',
-      text: 'Перед поїздкою до Італії вирішила не ризикувати — взяла туристичне страхування. І не дарма! У Римі звернулася до лікаря, і всі витрати покрили. Працює бездоганно!',
-      rating: 5,
-      avatar: '/avatar_reviews_olia.png',
     },
   ];
 
@@ -347,37 +327,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {reviews.map((review, i) => (
-              <div
-                key={i}
-                className="bg-gray-50 rounded-2xl p-8 border border-gray-100 hover:shadow-xl hover:border-transparent transition-all duration-500 relative group"
-              >
-                <div className="flex items-center space-x-4 mb-5">
-                  <Image
-                    src={review.avatar}
-                    alt={review.name}
-                    width={80}
-                    height={80}
-                    className="w-20 h-20 rounded-full object-cover"
-                  />
-                  <div>
-                    <p className="font-bold text-gray-900 text-sm">{review.name}</p>
-                    <p className="text-gray-400 text-xs">Клієнт Avto-Polis</p>
-                  </div>
-                </div>
-                <Quote className="h-8 w-8 text-orange-200 mb-4 group-hover:text-orange-300 transition-colors" />
-                <div className="flex items-center space-x-1 mb-4">
-                  {[...Array(review.rating)].map((_, j) => (
-                    <Star key={j} className="h-4 w-4 fill-orange-400 text-orange-400" />
-                  ))}
-                </div>
-                <p className="text-gray-600 text-sm leading-relaxed italic">
-                  &ldquo;{review.text}&rdquo;
-                </p>
-              </div>
-            ))}
-          </div>
+          <ReviewsList />
 
           <div className="text-center mt-12">
             <Link href="/contacts" className="inline-flex items-center text-orange-500 font-bold hover:text-orange-600 transition-colors group">

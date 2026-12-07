@@ -14,18 +14,25 @@ export class NewsService {
 
     async findAll() {
         return this.prisma.news.findMany({
+            where: { published: true },
             orderBy: { createdAt: 'desc' },
         });
     }
 
+    async findAllForAdmin() {
+        return this.prisma.news.findMany({
+            orderBy: { updatedAt: 'desc' },
+        });
+    }
+
     async findOne(id: string) {
-        const news = await this.prisma.news.findUnique({ where: { id } });
+        const news = await this.prisma.news.findFirst({ where: { id, published: true } });
         if (!news) throw new NotFoundException('News not found');
         return news;
     }
 
     async findBySlug(slug: string) {
-        const news = await this.prisma.news.findUnique({ where: { slug } });
+        const news = await this.prisma.news.findFirst({ where: { slug, published: true } });
         if (!news) throw new NotFoundException('News not found');
         return news;
     }

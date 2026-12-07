@@ -6,21 +6,35 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Seed starting...');
 
-  // 1. Створення Адміна
   const adminEmail = 'mdoroshenko1@gmail.com';
-  const hashedPassword = await bcrypt.hash('admin12345', 10);
-
-  const admin = await prisma.user.upsert({
+  const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail },
-    update: { password: hashedPassword, role: Role.ADMIN },
-    create: {
-      email: adminEmail,
-      name: 'Maksym Doroshenko',
-      password: hashedPassword,
-      role: Role.ADMIN,
-    },
   });
-  console.log('Admin created:', admin.email);
+
+  if (existingAdmin) {
+    await prisma.user.update({
+      where: { email: adminEmail },
+      data: { role: Role.ADMIN },
+    });
+    console.log('Existing admin preserved; password unchanged.');
+  } else {
+    const adminPassword = process.env.ADMIN_PASSWORD;
+    if (!adminPassword || adminPassword.length < 12) {
+      throw new Error(
+        'Set ADMIN_PASSWORD (at least 12 characters) to create the initial admin.',
+      );
+    }
+
+    await prisma.user.create({
+      data: {
+        email: adminEmail,
+        name: 'Maksym Doroshenko',
+        password: await bcrypt.hash(adminPassword, 10),
+        role: Role.ADMIN,
+      },
+    });
+    console.log('Initial admin created.');
+  }
 
   // 2. Створення Відгуків
   const reviews = [

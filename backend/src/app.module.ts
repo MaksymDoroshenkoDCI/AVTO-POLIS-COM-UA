@@ -9,6 +9,9 @@ import { ConsultationsModule } from './consultations/consultations.module';
 import { MtibuModule } from './mtibu/mtibu.module';
 import { VehiclesModule } from './vehicles/vehicles.module';
 import { ReviewsModule } from './reviews/reviews.module';
+import { ProductsModule } from './products/products.module';
+import { SettingsModule } from './settings/settings.module';
+import { AdminDashboardModule } from './admin-dashboard/admin-dashboard.module';
 
 @Module({
   imports: [
@@ -20,6 +23,9 @@ import { ReviewsModule } from './reviews/reviews.module';
     MtibuModule,
     VehiclesModule,
     ReviewsModule,
+    ProductsModule,
+    SettingsModule,
+    AdminDashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],

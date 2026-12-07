@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsOptional, IsEmail, IsString } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsEmail, IsIn, IsString } from 'class-validator';
+import { Transform } from 'class-transformer';
 
 export class CreateConsultationDto {
     @IsNotEmpty()
@@ -6,6 +7,7 @@ export class CreateConsultationDto {
     name: string;
 
     @IsOptional()
+    @Transform(({ value }) => (typeof value === 'string' && value.trim() === '' ? undefined : value))
     @IsEmail()
     email?: string;
 
@@ -24,6 +26,6 @@ export class CreateConsultationDto {
 
 export class UpdateConsultationStatusDto {
     @IsNotEmpty()
-    @IsString()
+    @IsIn(['PENDING', 'CONTACTED', 'COMPLETED', 'CANCELLED'])
     status: 'PENDING' | 'CONTACTED' | 'COMPLETED' | 'CANCELLED';
 }
