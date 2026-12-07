@@ -9,20 +9,32 @@ const jsonLd = {
   'name': 'Avto-Polis',
   'alternateName': 'Авто Поліс',
   'url': 'https://avto-polis.com.ua',
-  'logo': 'https://avto-polis.com.ua/logo.png',
+  'logo': 'https://avto-polis.com.ua/avto-polis-logo345-ts1401833101-300x192.jpg',
   'contactPoint': {
     '@type': 'ContactPoint',
-    'telephone': '+38-097-717-21-21',
+    'telephone': '+380977172121',
     'contactType': 'customer service',
     'areaServed': 'UA',
     'availableLanguage': ['Ukrainian', 'Russian']
   },
+  'email': 'info@avto-polis.com.ua',
   'address': {
     '@type': 'PostalAddress',
     'streetAddress': 'вул. Степана Руданського, 3/7',
     'addressLocality': 'Київ',
     'postalCode': '03189',
     'addressCountry': 'UA'
+  },
+  'geo': {
+    '@type': 'GeoCoordinates',
+    'latitude': 50.38882080941747,
+    'longitude': 30.463202905130615
+  },
+  'openingHoursSpecification': {
+    '@type': 'OpeningHoursSpecification',
+    'dayOfWeek': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+    'opens': '09:00',
+    'closes': '18:00'
   },
   'sameAs': [
     'https://instagram.com/avtopolis',
